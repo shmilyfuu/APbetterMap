@@ -2,6 +2,7 @@
 import base64
 from collections import defaultdict
 from dataclasses import dataclass
+from functools import lru_cache
 import gzip
 import heapq
 import json
@@ -78,6 +79,18 @@ class Point:
     category: str
     x: float
     y: float
+
+
+KIBO_TARGET_CATEGORIES = frozenset({"可捕捉奇波", "奇波候选出生位置", "地区首领"})
+
+
+def is_target(point, names):
+    return point.category in KIBO_TARGET_CATEGORIES and point.name in names
+
+
+@lru_cache(maxsize=16)
+def target_ids(index, names):
+    return frozenset(p.id for p in index.points if is_target(p, names)) if index else frozenset()
 
 
 def enabled(category, filters):

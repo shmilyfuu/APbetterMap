@@ -18,7 +18,7 @@ from bsm.assets import download_all, download_bundle, missing_assets
 from bsm import capture as capture_api
 from bsm.capture import Capture, configure_process
 from bsm.calibrate import prior_circle, prior_distance
-from bsm.config import load, setup_logging
+from bsm.config import load, normalize_hz, setup_logging
 from bsm.heading import estimate_heading
 from bsm.kibo_catch import CatchMonitor, WinOcr, analyze_catch_frame
 from bsm import special_kibo
@@ -133,7 +133,12 @@ class LiveWorker:
         self.sampling_logged = set()
         self.sampling_paused = set()
         self.map_error = None
-        self.period = 1 / min(15, max(1, hz))
+        self.set_hz(hz)
+
+    def set_hz(self, hz):
+        self.hz = normalize_hz(hz)
+        self.period = 1 / self.hz
+        return self.hz
 
     def drain(self):
         for _ in range(POLL_EVENT_LIMIT):

@@ -129,6 +129,7 @@ class OverlayWindow:
         self.last_fix = None
         self.draw_key = self.crop_key = self.chrome_key = None
         self.next_draw = 0
+        self.refresh_hz = 15.0
         self.toast = None
         self.hotkey_hint_until = 0
         self.shown_game = None
@@ -475,4 +476,4 @@ class OverlayWindow:
         self.photo = ImageTk.PhotoImage(image, master=self.window)
         self.canvas.itemconfigure(self.map_item, image=self.photo)
         self.draw_key = key
-        self.next_draw = now+.2
+        self.next_draw = now + 1 / self.refresh_hz
