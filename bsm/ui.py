@@ -2025,9 +2025,11 @@ class MapWindow:
 
     def start_update_check(self):
         def check():
-            from .update import is_newer, latest_release
+            from .update import ReleaseCheckDeferred, cached_latest_release, is_newer
             try:
-                release = latest_release()
+                release = cached_latest_release()
+            except ReleaseCheckDeferred:
+                return
             except Exception:  # noqa: BLE001 — 没网或 GitHub 不可用时静默跳过
                 logging.info("检查新版本失败", exc_info=True)
                 return
