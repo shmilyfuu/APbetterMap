@@ -44,15 +44,14 @@ class HeadingTrackerTests(unittest.TestCase):
 
 class ArrowSilhouetteTests(unittest.TestCase):
     @staticmethod
-    def frame(angle, notch=.25, width=13):
+    def frame(angle):
         frame = np.zeros((FRAME_SIZE[1], FRAME_SIZE[0], 3), np.uint8)
-        vertices = np.array([[0, -12], [width / 2, 7], [0, 7 - 19 * notch],
-                             [-width / 2, 7]])
+        vertices = np.array([[0, -12], [7, 5], [0, 11], [-7, 5]], dtype=np.float32)
         radians = math.radians(angle)
         rotation = np.array([[math.cos(radians), -math.sin(radians)],
                              [math.sin(radians), math.cos(radians)]])
         points = np.rint(vertices @ rotation.T + CENTER).astype(np.int32)
-        cv2.fillPoly(frame, [points], (35, 180, 250))
+        cv2.fillConvexPoly(frame, points, (160, 220, 245))
         return frame
 
     def test_full_circle_including_opposite_directions(self):
@@ -60,7 +59,7 @@ class ArrowSilhouetteTests(unittest.TestCase):
             with self.subTest(angle=angle):
                 measured = estimate_heading(self.frame(angle))
                 self.assertIsNotNone(measured)
-                self.assertLessEqual(abs(angle_delta(measured, angle)), 12)
+                self.assertLessEqual(abs(angle_delta(measured, angle)), 8)
 
     def test_ambiguous_symmetric_shape_rejected(self):
         mask = np.zeros((29, 29), np.uint8)
