@@ -54,7 +54,7 @@ class WindowCapture:
         self._closed = False
         self._control = None
         capture = WindowsCapture(window_hwnd=int(hwnd), cursor_capture=False,
-                                 draw_border=None, minimum_update_interval=33)
+                                 draw_border=None, minimum_update_interval=16)
 
         @capture.event
         def on_frame_arrived(frame, capture_control):

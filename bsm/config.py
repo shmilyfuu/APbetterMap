@@ -42,7 +42,7 @@ def normalize_hz(value):
     try:
         hz = float(value)
         if math.isfinite(hz):
-            return min(30.0, max(1.0, hz))
+            return min(60.0, max(1.0, hz))
     except (ValueError, TypeError, OverflowError):
         pass
     return DEFAULTS["hz"]

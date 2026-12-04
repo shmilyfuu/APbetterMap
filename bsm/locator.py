@@ -238,6 +238,8 @@ RELOCK_SCALE_RATIOS = (1, .96, 1.04)
 RELOCK_INTERVAL = .5
 RELOCK_MAX_GAP = 1.25
 RELOCK_SAMPLES = 3
+HUD_RELOCK_MAX_AGE = 3.0
+HUD_RELOCK_INTERVAL = .08
 RELOCK_MAX_AGE = 60
 PROVISIONAL_OVERRIDE_SLACK = 60  # 临时定位被远处弱结果覆盖前允许的额外距离（z7 像素）
 RELOCK_BASE_RADIUS = 90
@@ -309,6 +311,7 @@ class Tracker:
         # Provisional fixes keep global search active until it confirms a fix.
         self.provisional = False
         self.visible = None
+        self.hud_relock_until = -math.inf
         self.fogged = False
         self.last_search_s = self.candidate_search_s = 0
         self.search_outcome = None
@@ -338,6 +341,7 @@ class Tracker:
         return self.region
 
     def lock(self, fix, now):
+        self.hud_relock_until = -math.inf
         self.last_fix = fix
         self.last_fix_time = now
         self.anchor = fix, now
@@ -454,9 +458,10 @@ class Tracker:
         age = now - self.confirmed_fix_time
         if not 0 < age <= RELOCK_MAX_AGE or now < self.next_continuity:
             return None
-        self.next_continuity = now + RELOCK_INTERVAL
+        fast = now <= self.hud_relock_until
+        self.next_continuity = now + (HUD_RELOCK_INTERVAL if fast else RELOCK_INTERVAL)
         reach = 10 + MAX_SPEED * age
-        radius = min(RELOCK_MAX_RADIUS, RELOCK_BASE_RADIUS + MAX_SPEED * age)
+        radius = min(RELOCK_MAX_RADIUS, (44 if fast else RELOCK_BASE_RADIUS) + MAX_SPEED * age + (10 if fast else 0))
         previous = self.local_candidate
         ratios = RELOCK_SCALE_RATIOS
         if radius > RELOCK_MULTI_SCALE_RADIUS:
@@ -489,6 +494,8 @@ class Tracker:
         self.prepared_frame, self.prepared_clean = frame, None
         visible = frame is not None and minimap_visible(frame)
         if visible != self.visible:
+            if self.visible and not visible and self.confirmed_fix_time is not None:
+                self.hud_relock_until = self.confirmed_fix_time + HUD_RELOCK_MAX_AGE
             if not visible or self.visible is not None:
                 self.lose(preserve_global=False)
             self.visible = visible
@@ -509,6 +516,8 @@ class Tracker:
         if fogged != self.fogged or (self.matchable and not matchable):
             self.lose(preserve_global=False)
         self.fogged, self.matchable = fogged, matchable
+        if fogged:
+            self.hud_relock_until = -math.inf
         if not visible:
             return None, "小地图不可见", None
         if fogged:
@@ -558,8 +567,13 @@ class Tracker:
             if elapsed <= 3 and now >= self.next_local and not (self.candidate or self.temporal):
                 # Retry once on the next 5 Hz sample after a transient HUD interruption.
                 # Subsequent local retries keep the normal throttle and confidence checks.
-                self.next_local = now + (.18 if elapsed == 0 else RELOCK_INTERVAL)
-                hit = self.matcher.reacquire(frame, origin, 90 + 40 * elapsed, **prepared)
+                fast = now <= self.hud_relock_until
+                self.next_local = now + (HUD_RELOCK_INTERVAL if fast else .18 if elapsed == 0 else RELOCK_INTERVAL)
+                reach = 10 + MAX_SPEED * (now - self.confirmed_fix_time)
+                radius = reach + 44 if fast else 90 + 40 * elapsed
+                hit = self.matcher.reacquire(frame, origin, radius, **prepared)
+                if fast and hit and math.hypot(hit.x-origin.x, hit.y-origin.y) > reach:
+                    hit = None
             # Require strong single-frame confidence outside the tracking radius.
             if not strong(hit):
                 hit = self.try_continuity_relock(frame, now, **prepared)

@@ -143,7 +143,6 @@ class MapWindow:
         self.special_kibo_buttons = {}
         self.special_kibo_until = 0
         self.overlay = OverlayWindow(root, self.store.data["overlay"], self.overlay_changed)
-        self.overlay.refresh_hz = normalize_hz(settings["hz"])
         self.overlay.presets = self.shown_presets
         self.overlay.lines = lambda region: self.store.data["drawings"].get(region, ())
         self.overlay.coverage = self.explore_view
@@ -2437,8 +2436,6 @@ class MapWindow:
     def apply_tracking_hz(self):
         hz = self.worker.set_hz(self.tracking_hz.get())
         self.settings["hz"] = hz
-        self.overlay.refresh_hz = hz
-        self.overlay.next_draw = 0
         self.tracking_hz.set(f"{hz:g}")
         try:
             save(self.settings)
@@ -2504,12 +2501,12 @@ class MapWindow:
         line = row()
         label(line, "定位频率 (Hz)").pack(side="left")
         self.tracking_hz = tk.StringVar(value=f'{normalize_hz(self.settings["hz"]):g}')
-        hz_input = ttk.Spinbox(line, from_=1, to=30, increment=1,
+        hz_input = ttk.Spinbox(line, from_=1, to=60, increment=1,
                                textvariable=self.tracking_hz, width=5)
         hz_input.pack(side="left", padx=6)
         Pill(line, self.apply_tracking_hz, "应用", compact=True, background=C.PANEL).pack(side="left")
         hz_input.bind("<Return>", lambda _: self.apply_tracking_hz())
-        hz_tip = label(body, "1–30 Hz；定位与悬浮窗刷新上限同步调整。", muted=True)
+        hz_tip = label(body, "1–60 Hz；悬浮窗绘制上限为 60 Hz。", muted=True)
         hz_tip.pack(anchor="w", pady=(0, 8))
 
         label(body, "悬浮小地图", bold=True).pack(anchor="w")
