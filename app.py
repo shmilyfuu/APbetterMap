@@ -1,5 +1,6 @@
 """蓝原更好的地图（APbetterMap）入口。"""
 import argparse
+import os
 import uuid
 from collections import OrderedDict, deque
 from concurrent.futures import Future
@@ -891,7 +892,11 @@ def bring_existing_window_to_front():
 def main():
     parser = argparse.ArgumentParser(description="蓝原更好的地图 APbetterMap")
     parser.add_argument("--selftest", type=Path, metavar="截图目录", help="离线跟踪截图")
+    parser.add_argument("--capture", choices=("wgc", "mss"),
+                        help="抓屏后端（默认 WGC）")
     args = parser.parse_args()
+    if args.capture is not None:
+        os.environ["APBETTERMAP_CAPTURE"] = args.capture
     if args.selftest:
         cv2.setNumThreads(2)
         selftest(args.selftest)
