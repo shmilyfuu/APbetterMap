@@ -1,6 +1,12 @@
 import unittest
 
-from bsm.heading import HeadingTracker, angle_delta
+import math
+
+import cv2
+import numpy as np
+
+from bsm.heading import HeadingTracker, angle_delta, estimate_heading, silhouette_heading
+from bsm.locator import CENTER, FRAME_SIZE
 
 
 class HeadingTrackerTests(unittest.TestCase):
@@ -35,6 +41,34 @@ class HeadingTrackerTests(unittest.TestCase):
         self.heading.update(30, .2, "other")
         self.assertIsNone(self.heading.update(None, .3, None))
         self.assertIsNone(self.heading.update(None, .4, "other"))
+
+class ArrowSilhouetteTests(unittest.TestCase):
+    @staticmethod
+    def frame(angle, notch=.25, width=13):
+        frame = np.zeros((FRAME_SIZE[1], FRAME_SIZE[0], 3), np.uint8)
+        vertices = np.array([[0, -12], [width / 2, 7], [0, 7 - 19 * notch],
+                             [-width / 2, 7]])
+        radians = math.radians(angle)
+        rotation = np.array([[math.cos(radians), -math.sin(radians)],
+                             [math.sin(radians), math.cos(radians)]])
+        points = np.rint(vertices @ rotation.T + CENTER).astype(np.int32)
+        cv2.fillPoly(frame, [points], (35, 180, 250))
+        return frame
+
+    def test_full_circle_including_opposite_directions(self):
+        for angle in range(0, 360, 15):
+            with self.subTest(angle=angle):
+                measured = estimate_heading(self.frame(angle))
+                self.assertIsNotNone(measured)
+                self.assertLessEqual(abs(angle_delta(measured, angle)), 12)
+
+    def test_ambiguous_symmetric_shape_rejected(self):
+        mask = np.zeros((29, 29), np.uint8)
+        cv2.ellipse(mask, (14, 14), (5, 10), 0, 0, 360, 1, -1)
+        self.assertIsNone(silhouette_heading(mask))
+
+    def test_missing_arrow_rejected(self):
+        self.assertIsNone(estimate_heading(np.zeros((290, 310, 3), np.uint8)))
 
 
 if __name__ == "__main__":
