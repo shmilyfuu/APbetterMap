@@ -480,17 +480,14 @@ class Capture:
         mode = self.recovery_index % 3
         if recover:
             self.recovery_index += 1
-            if mode == 1:
-                self.circle = None
-                self.circle_source = "default"
-                self.check_cache = False
-                return
         sw, sh = search_size(width, height)
         if min(sw, sh) < 20 or self.occluded(left, top, sw, sh):
             return
         frame = self._grab(dict(left=left, top=top, width=sw, height=sh))
         self.dark_client = CaptureHealth.dark(frame)
-        cached = self.circle if self.check_cache and not recover else None
+        cached = self.circle if self.check_cache or recover else None
+        # A verified crop is preferred during HUD interruptions. Try other
+        # geometries only if the ring at the existing crop cannot be found.
         detection, source = calibrate_minimap(frame, (width, height), cached,
                                               prefer_hough=recover and mode == 0)
         self.check_cache = False

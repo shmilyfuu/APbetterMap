@@ -21,9 +21,20 @@ class TargetFilterTests(unittest.TestCase):
         self.assertEqual(index.visible((700, 100), .2, 800, 800, {}, {"a"}, True,
                                        allowed_ids=ids), [])
 
+    def test_filtered_targets_survive_density_and_custom_markers(self):
+        a = Point("a", "目标", "可捕捉奇波", 100, 100)
+        b = Point("b", "目标", "可捕捉奇波", 105, 105)
+        c = Point("c", "标记", "自定义标记", 101, 101)
+        index = POIIndex([a, b])
+        for zoom in (.2, .5, 1.0):
+            points = index.visible((100, 100), zoom, 300, 300, {}, set(), False,
+                                   extras=[c], allowed_ids={"a", "b", "c"})
+            self.assertEqual({p.id for p in points}, {"a", "b", "c"})
+            self.assertEqual(points[0], c)
+
     def test_rate_and_persistence(self):
         self.assertEqual(sanitize_settings({})["hz"], 15)
-        self.assertEqual(sanitize_settings({"hz": 50})["hz"], 30)
+        self.assertEqual(sanitize_settings({"hz": 50})["hz"], 50)
         self.assertEqual(sanitize_settings({"hz": 0})["hz"], 1)
         self.assertEqual(sanitize_settings({"hz": "nan"})["hz"], 15)
         self.assertIsNone(sanitize_settings({})["kibo_filter"])

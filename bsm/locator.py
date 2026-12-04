@@ -493,6 +493,22 @@ class Tracker:
     def step(self, frame, now):
         self.prepared_frame, self.prepared_clean = frame, None
         visible = frame is not None and minimap_visible(frame)
+        # A partially interrupted HUD ring is recoverable only with a fresh,
+        # unambiguous terrain match close to the last confirmed position.
+        partial_fix = None
+        origin = self.confirmed_fix
+        if (not visible and isinstance(frame, np.ndarray) and origin is not None
+                and self.confirmed_fix_time is not None):
+            age = now - self.confirmed_fix_time
+            if 0 < age <= HUD_RELOCK_MAX_AGE:
+                quadrants = visibility_quadrants(frame)
+                if sum(value >= .35 for value in quadrants) >= 2 and sum(quadrants) >= 1.0:
+                    reach = 10 + MAX_SPEED * age
+                    partial = self.matcher.reacquire(frame, origin, reach + 44)
+                    if (strong(partial) and partial.region == origin.region
+                            and math.hypot(partial.x-origin.x, partial.y-origin.y) <= reach):
+                        partial_fix = partial
+                        visible = True
         if visible != self.visible:
             if self.visible and not visible and self.confirmed_fix_time is not None:
                 self.hud_relock_until = self.confirmed_fix_time + HUD_RELOCK_MAX_AGE
@@ -524,6 +540,10 @@ class Tracker:
             return None, FOG_STATE, None
         if not matchable:
             return None, "搜索中", None
+        if partial_fix is not None:
+            self.provisional = False
+            self.lock(partial_fix, now)
+            return partial_fix, "已定位", "tracking"
         if self.anchor:
             previous, captured = self.anchor
             dt = now - captured

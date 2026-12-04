@@ -201,6 +201,12 @@ class POIIndex:
         if allowed_ids is None and selected and all(entry[-1] != selected for entry in ranked):
             if abs(selected.x-x) <= dx and abs(selected.y-y) <= dy:
                 ranked.append((False, False, "", selected.id, selected))
+        if allowed_ids is not None:
+            # Explicit targets must remain visible at every zoom. Keep custom markers
+            # below the game points when their icons overlap.
+            ordered = sorted(ranked, key=lambda entry: (entry[-1].category != "自定义标记",
+                                                        entry[-1] == selected, entry[-1].id))
+            return list({entry[-1].id: entry[-1] for entry in ordered}.values())
         result = []
         spacing = 23 if zoom >= .25 else 28
         for *_, p in sorted(ranked, key=lambda entry: entry[:-1]):

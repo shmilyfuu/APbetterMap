@@ -496,7 +496,14 @@ class LiveWorker:
                 capture.is_foreground is True, snapshot[0],
                 dark_client=getattr(capture, "dark_client", False) is True)
             if capture.circle != previous_circle or capture.client_key != previous_key:
+                previous_tracker = tracker
                 tracker = Tracker(matcher, effective)
+                if (capture.client_key is not None and capture.client_key == previous_key
+                        and previous_tracker.confirmed_fix is not None):
+                    tracker.confirmed_fix = tracker.last_fix = previous_tracker.confirmed_fix
+                    tracker.confirmed_fix_time = tracker.last_fix_time = previous_tracker.confirmed_fix_time
+                    tracker.hud_relock_until = (previous_tracker.confirmed_fix_time
+                                                + 3.0)
                 epoch += 1
                 last_frame = None
             if snapshot[0] != previous_window[0] or capture.client_key != previous_key:
@@ -526,20 +533,21 @@ class LiveWorker:
                 except Exception:
                     self.special_kibo_failed = True
                     logging.exception("特殊奇波提醒出错")
-            was_visible = tracker.visible
-            was_matchable = tracker.matchable
             fix, state, _ = tracker.step(frame, start)
-            if (tracker.visible != was_visible or tracker.matchable != was_matchable
-                    or (pending and fix and not tracker.provisional)):
+            if pending and fix and not tracker.provisional:
                 epoch += 1
-            if pending and pending[0].done():
+            if pending and pending[0].done() and (
+                    pending[1] != epoch or tracker.matchable
+                    or start - pending[2] > tracker.freshness):
                 future, request_epoch, sample_time, result_scope = pending
                 try:
                     vote, elapsed = future.result()
                     search_durations.append(elapsed / 1000)
                     logging.debug("全图搜索 %.1f 毫秒", elapsed)
-                    if request_epoch != epoch or not tracker.matchable:
+                    if request_epoch != epoch:
                         outcome = "epoch-reset"
+                    elif not tracker.matchable:
+                        outcome = "stale-dropped"
                     else:
                         tracker.last_search_s = elapsed / 1000
                         if start - sample_time > tracker.freshness:
