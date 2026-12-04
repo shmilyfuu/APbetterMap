@@ -334,7 +334,7 @@ class Capture:
     def __init__(self):
         import mss
         self.screen_factory = mss.mss
-        self.wgc_mode = os.environ.get("APBETTERMAP_CAPTURE", "wgc").lower() == "wgc"
+        self.wgc_mode = os.environ.get("APBETTERMAP_CAPTURE", "mss").lower() == "wgc"
         self._wgc = None
         self._wgc_client = None
         logging.info("抓屏后端: %s", "WGC" if self.wgc_mode else "MSS")
