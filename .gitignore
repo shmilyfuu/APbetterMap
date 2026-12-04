@@ -17,3 +17,9 @@ __pycache__/
 *.pyc
 # 宣传片成片（体积大，不进仓库）
 promo/
+
+# Windows build outputs
+build/
+dist/
+release/
+*.spec
