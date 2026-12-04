@@ -13,7 +13,7 @@ class HudRecoveryTests(unittest.TestCase):
         self.tracker = Tracker(self.matcher, "xysg")
         self.tracker.lock(self.fix, 1.)
         self.tracker.visible = self.tracker.matchable = True
-        self.frame = np.zeros((290, 310, 3), dtype=np.uint8)
+        self.frame = np.full((290, 310, 3), 120, dtype=np.uint8)
 
     @patch("bsm.locator.minimap_visible", return_value=False)
     @patch("bsm.locator.visibility_quadrants", return_value=(.9, .8, .1, .1))
