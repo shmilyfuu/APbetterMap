@@ -13,6 +13,7 @@ from threading import Event, Lock, Thread, current_thread
 from time import perf_counter, sleep
 
 import cv2
+import numpy as np
 
 from bsm.assets import download_all, download_bundle, missing_assets
 from bsm import capture as capture_api
