@@ -19,7 +19,7 @@ from bsm import capture as capture_api
 from bsm.capture import Capture, configure_process
 from bsm.calibrate import prior_circle, prior_distance
 from bsm.config import load, normalize_hz, setup_logging
-from bsm.heading import estimate_heading
+from bsm.heading import HeadingTracker, estimate_heading
 from bsm.kibo_catch import CatchMonitor, WinOcr, analyze_catch_frame
 from bsm import special_kibo
 from bsm.automark import (AutoMarkMonitor, EXP_INTERVAL, FIX_MAX_AGE, TOAST_INTERVAL, classify_toasts,
@@ -399,6 +399,7 @@ class LiveWorker:
         last_time = None
         previous_state = None
         previous_window = (None, None, None)
+        heading_tracker = HeadingTracker()
         sweep = SweepSampler(capture, self.events)
         sweep.reset_request = self.mount_reset
         kibo_monitor = special_kibo.SpecialKiboMonitor()
@@ -599,7 +600,10 @@ class LiveWorker:
                  "region_choice": region or "auto", "searched_scope": scope or "auto",
                  "loaded_regions": list(matcher.levels), "search_outcomes": tuple(outcomes)})
             located = frame is not None and fix is not None and state == "已定位"
-            heading = estimate_heading(frame) if located else None
+            heading_context = (generation, snapshot[0], fix.region) if fix else None
+            measured = estimate_heading(frame) if (fix is not None and tracker.visible
+                                                   and isinstance(frame, np.ndarray)) else None
+            heading = heading_tracker.update(measured, start, heading_context)
             elapsed = (perf_counter()-start)*1000
             fps = 1/(start-last_time) if last_time is not None else 0
             last_time = start
@@ -827,9 +831,11 @@ def selftest(folder):
     maps = {region: MapData(region) for region in build_maps(status=print)}
     matcher = Matcher(maps)
     total = locked = 0
+    heading_tracker = HeadingTracker()
     for path, now, fix, state, _, _ in replay(folder, matcher):
         frame = read_image(path)
-        heading = estimate_heading(frame) if state != "小地图不可见" else None
+        measured = estimate_heading(frame) if fix is not None and frame is not None else None
+        heading = heading_tracker.update(measured, now, fix.region if fix else None)
         total += state != "小地图不可见"
         locked += state == "已定位"
         coordinates = (f"{fix.region} {fix.x:.0f},{fix.y:.0f} "
