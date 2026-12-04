@@ -485,7 +485,8 @@ class Capture:
             return
         frame = self._grab(dict(left=left, top=top, width=sw, height=sh))
         self.dark_client = CaptureHealth.dark(frame)
-        cached = self.circle if self.check_cache or recover else None
+        verified = self.circle is not None and self.calibration.get(size) == list(self.circle)
+        cached = self.circle if self.check_cache or (recover and verified) else None
         # A verified crop is preferred during HUD interruptions. Try other
         # geometries only if the ring at the existing crop cannot be found.
         detection, source = calibrate_minimap(frame, (width, height), cached,

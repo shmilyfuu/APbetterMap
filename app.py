@@ -30,7 +30,7 @@ from bsm.automark import (AutoMarkMonitor, EXP_INTERVAL, FIX_MAX_AGE, TOAST_INTE
 from bsm.overlay import intersects_roi
 from bsm.mount import MountMonitor, detect_mobile_mount_state, detect_mount_state
 from bsm.poi import FILES, POIIndex
-from bsm.locator import FOG_STATE, Matcher, SCALES, WIDE_SCALES, Tracker
+from bsm.locator import FOG_STATE, HUD_RELOCK_MAX_AGE, Matcher, SCALES, WIDE_SCALES, Tracker
 from bsm.mapdata import ROOT, MapData, build_maps, read_image
 
 
@@ -503,7 +503,7 @@ class LiveWorker:
                     tracker.confirmed_fix = tracker.last_fix = previous_tracker.confirmed_fix
                     tracker.confirmed_fix_time = tracker.last_fix_time = previous_tracker.confirmed_fix_time
                     tracker.hud_relock_until = (previous_tracker.confirmed_fix_time
-                                                + 3.0)
+                                                + HUD_RELOCK_MAX_AGE)
                 epoch += 1
                 last_frame = None
             if snapshot[0] != previous_window[0] or capture.client_key != previous_key:
